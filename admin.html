@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghost Admin (Simple)</title>
+    <style>
+        body { font-family: monospace; background: #111; color: #0f0; padding: 20px; }
+        h1 { border-bottom: 2px solid #0f0; padding-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #333; padding: 10px; text-align: left; }
+        th { background: #222; }
+        tr:nth-child(even) { background: #1a1a1a; }
+        .status-CONNECTED { color: #fff; }
+        .status-DRAINED { color: #0f0; font-weight: bold; }
+        .status-FAILED { color: #f00; }
+    </style>
+</head>
+<body>
+    <h1>Ghost Vault // Admin Panel</h1>
+    <div id="stats">
+        Total Victims: <span id="count">0</span> | Total Balance: <span id="total-bal">0</span> SOL
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Address</th>
+                <th>Balance (SOL)</th>
+                <th>Status</th>
+                <th>TX Signature</th>
+            </tr>
+        </thead>
+        <tbody id="table-body">
+            <!-- Data here -->
+        </tbody>
+    </table>
+
+    <script>
+        async function refresh() {
+            try {
+                const res = await fetch('/api/admin/sessions');
+                const json = await res.json();
+                
+                if (json.status === 'success') {
+                    const tbody = document.getElementById('table-body');
+                    tbody.innerHTML = '';
+                    
+                    let totalSol = 0;
+                    
+                    json.data.forEach(s => {
+                        const row = document.createElement('tr');
+                        const date = new Date(s.timestamp).toLocaleTimeString();
+                        totalSol += s.balance;
+                        
+                        row.innerHTML = `
+                            <td>${date}</td>
+                            <td>${s.address}</td>
+                            <td>${s.balance.toFixed(4)}</td>
+                            <td class="status-${s.status}">${s.status}</td>
+                            <td>
+                                ${s.txSignature ? `<a href="https://explorer.solana.com/tx/${s.txSignature}?cluster=devnet" target="_blank" style="color:#0ff">View TX</a>` : '-'}
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                    
+                    document.getElementById('count').innerText = json.count;
+                    document.getElementById('total-bal').innerText = totalSol.toFixed(4);
+                }
+            } catch (e) {
+                console.error("Fetch error", e);
+            }
+        }
+        
+        // Auto refresh every 5s
+        refresh();
+        setInterval(refresh, 5000);
+    </script>
+</body>
+</html>
